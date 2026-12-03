@@ -3,6 +3,9 @@ services:
     build: ./api
     ports:
       - "8000:8000"
+    environment:
+      - FAIL_RATE=${FAIL_RATE:-0}
+      - EXTRA_LATENCY=${EXTRA_LATENCY:-0}
 
   client:
     build: ./client
@@ -20,3 +23,15 @@ services:
     depends_on:
       - api
       - client
+  
+  grafana:
+    image: grafana/grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
+volumes:
+  grafana-data:

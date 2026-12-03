@@ -1,8 +1,18 @@
+import os
+import random
 import time
 from fastapi import FastAPI, Response
+from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, Counter ,Histogram, generate_latest
 
 app = FastAPI()
+
+# failure levers
+FAIL_RATE = float(os.getenv("FAIL_RATE","0"))
+EXTRA_LATENCY = float(os.getenv("EXTRA_LATENCY","0"))
+
+
+# Metrics
 REQUEST_COUNT = Counter(
     "api_requests_total", "Total requests to the api", ["endpoint", "status" ]
 )
@@ -10,7 +20,7 @@ REQUEST_LATENCEY = Histogram(
     "api_request_latency_seconds", "request latency in seconds", ["endpoint"]
 )
 
-#app.mount("/metrics", make_asgi_app())
+
 class MetricsMiddleware:
     def __init__(self, app):
         self.app = app
@@ -33,16 +43,6 @@ class MetricsMiddleware:
 
 app.add_middleware(MetricsMiddleware)
         
-
-# @app.middleware("http")
-# async def track_requests(request, call_next):
-#     start = time.time()
-#     response = await call_next(request)
-#     if request.url.path != "/metrics":
-#         REQUEST_COUNT.labels(request.url.path, response.status_code).inc()
-#         REQUEST_LATENCEY.labels(request.url.path).observe(time.time() - start)
-#         return response
-
 @app.get("/metrics")
 def metrics():
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
@@ -53,4 +53,9 @@ def health():
 
 @app.get("/hello")
 def hello():
+    if EXTRA_LATENCY > 0:
+        time.sleep(EXTRA_LATENCY)
+
+    if random.random() < FAIL_RATE:
+        return JSONResponse({"error": "injected failure"}, status_code= 500)
     return{"m":"yoooo"}
