@@ -25,7 +25,7 @@ jobs:
 
       - name: Scan images with Trivy
         run: |
-          for image in metrics-demo-api-client: do
+          for image in metrics-demo-api-client; do
             docker run --rm \
               -v /var/run/docker.sock:/var/run/docker.sock \
               aquasec/trivy:latest image\
