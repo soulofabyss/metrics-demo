@@ -1,0 +1,24 @@
+name: CI
+
+ on:
+  push:
+   branches: [main]
+  pull_request:
+
+ jobs:
+  build:
+   runs-on: ubuntu-latest
+
+   steps:
+
+    - name: Check out code
+      uses: actions/checkout@v4
+
+    - name: Build API image
+      run: docker build -t metrics-demo-api ./api
+
+    - name: Build client image
+      run: docker build -t metrics-demo-api ./client
+
+    - name: Validate Compose file
+      run: docker compose config -q
