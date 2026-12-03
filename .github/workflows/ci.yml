@@ -6,29 +6,28 @@ on:
   pull_request:
 
 jobs:
-  build:
+  build-and-scan:
     runs-on: ubuntu-latest
-
+    strategy:
+      matrix:
+        service: [api, client]
     steps:
 
       - name: Check out code
         uses: actions/checkout@v4
 
-      - name: Build API image
-        run: docker build -t metrics-demo-api ./api
+      - name: Build ${{ matrix.service}} image
+        run: docker build -t metrics-demo-${{ matrix.service}} ./${{ matrix.service}}
 
-      - name: Build client image
-        run: docker build -t metrics-demo-api ./client
+      - name: Scan ${{ matrix.service}} image with Trivy
+        run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image --severity HIGH,CRITICAL --exit-code 0 metrics-demo-${{ matrix.service}}
+
+  validate-compose:
+    runs-on: ubuntu-latest
+    steps:
+
+      - name: Check out code
+        uses: actions/checkout@v4
 
       - name: Validate Compose file
         run: docker compose config -q
-
-      - name: Scan images with Trivy
-        run: |
-          for image in metrics-demo-api-client; do
-            docker run --rm \
-              -v /var/run/docker.sock:/var/run/docker.sock \
-              aquasec/trivy:latest image\
-              --severity HIGH,CRITICAL \
-              --exit-code 0 \
-              $image
