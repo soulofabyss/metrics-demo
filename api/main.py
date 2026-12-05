@@ -3,7 +3,8 @@ import random
 import time
 from fastapi import FastAPI, Response
 from fastapi.responses import JSONResponse
-from prometheus_client import CONTENT_TYPE_LATEST, Counter ,Histogram, generate_latest
+from prometheus_client import CONTENT_TYPE_LATEST, Counter ,Histogram, generate_latest, Gauge
+from pydantic import BaseModel, Field
 
 app = FastAPI()
 
@@ -19,6 +20,11 @@ REQUEST_COUNT = Counter(
 REQUEST_LATENCEY = Histogram(
     "api_request_latency_seconds", "request latency in seconds", ["endpoint"]
 )
+
+WINDOWS_CPU = Gauge("windows_cpu_percent","CPU usage of the Windows host")
+WINDOWS_RAM = Gauge("windows_ram_percent","RAM usage of the Windows host")
+WINDOWS_DISK = Gauge("windows_disk_percent","Disk usage usage of the Windows host")
+WINDOWS_LAST_PUSH = Gauge("last_push_seconds","Time of last push")
 
 
 class MetricsMiddleware:
@@ -42,6 +48,11 @@ class MetricsMiddleware:
             REQUEST_LATENCEY.labels(scope["path"]).observe(time.time() - start)
 
 app.add_middleware(MetricsMiddleware)
+
+class WindowsMetrics(BaseModel):
+    cpu_percent: float = Field(ge=0, le=100)
+    ram_percent: float = Field(ge=0, le=100)
+    disk_occupancy: float = Field(ge=0, le=100)
         
 @app.get("/metrics")
 def metrics():
@@ -59,3 +70,11 @@ def hello():
     if random.random() < FAIL_RATE:
         return JSONResponse({"error": "injected failure"}, status_code= 500)
     return{"m":"yoooo"}
+
+@app.post("/windows-metrics")
+def receive_windows_metrics(data: WindowsMetrics):
+    WINDOWS_CPU.set(data.cpu_percent)
+    WINDOWS_RAM.set(data.ram_percent)
+    WINDOWS_DISK.set(data.disk_occupancy)
+    WINDOWS_LAST_PUSH.set_to_current_time()
+    return {"status":"ok"}

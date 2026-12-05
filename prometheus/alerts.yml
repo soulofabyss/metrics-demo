@@ -1,0 +1,32 @@
+groups:
+  - name: demo-alerts
+    rules:
+      - alert: ClientRequestsFailing
+
+        expr: sum(rate(client_requests_total{result=~"error|failure"}[1m])) > 0.1
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "client is seeing failed requests"
+          description: "{{ $value}} failed requests per second over the last min"
+
+
+      - alert: ApiDown
+        expr: up{job="api"} == 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "API is down"
+          description: "Prometheus cannot scrape api:8000"
+
+      
+      - alert: WindowsAgentStale
+        expr: time() - WINDOWS_LAST_PUSH > 30
+        for: 15s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Windows agent stopped working"
+          description: "Last push was {{ $value | humanizeDuration }} ago"
