@@ -60,7 +60,7 @@ Two dashboards load automatically: **API overview** and **Windows host**. No cli
 ### Commands
 
 | Windows| What it does |
-|---|---|---|
+|---|---|
 | `.\run.ps1 up` | Build and start the stack |
 | `.\run.ps1 status` | Show container status |
 | `.\run.ps1 logs` | Follow all logs |
